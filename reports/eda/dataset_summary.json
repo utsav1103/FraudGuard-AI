@@ -1,0 +1,17 @@
+{
+    "total_transactions": 6362620,
+    "total_columns": 11,
+    "legitimate_transactions": 6354407,
+    "fraudulent_transactions": 8213,
+    "fraud_rate_percentage": 0.12908204481801522,
+    "imbalance_ratio": 773.7010836478753,
+    "missing_values": 0,
+    "duplicate_records": 0,
+    "total_transaction_amount": 1144392944759.77,
+    "fraudulent_transaction_amount": 12056415427.84,
+    "memory_mib": 497.3474931716919,
+    "minimum_step": 1,
+    "maximum_step": 743,
+    "unique_sender_accounts": 6353307,
+    "unique_receiver_accounts": 2722362
+}

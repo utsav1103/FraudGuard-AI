@@ -1,0 +1,12 @@
+,Feature,Decision,Reason
+0,step,Conditional,Simulation time
+1,type,Include,Transaction category
+2,amount,Include,Requested amount
+3,nameOrig,Transform,Sender identifier
+4,oldbalanceOrg,Include,Initial sender balance
+5,newbalanceOrig,Exclude,Post-transaction balance
+6,nameDest,Transform,Receiver identifier
+7,oldbalanceDest,Conditional,Receiver balance availability
+8,newbalanceDest,Exclude,Post-transaction balance
+9,isFraud,Target,Ground truth
+10,isFlaggedFraud,Benchmark,Existing rule output

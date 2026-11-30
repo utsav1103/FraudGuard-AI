@@ -77,3 +77,53 @@ Under active development.
 - [ ] API development
 - [ ] Monitoring dashboard
 - [ ] Deployment and testing
+
+
+## Exploratory Data Analysis
+
+EDA has been completed on approximately 6.36 million synthetic financial transactions from the PaySim dataset.
+
+| Metric | Result |
+|---|---:|
+| Total transactions | 6,362,620 |
+| Fraudulent transactions | 8,213 |
+| Fraud prevalence | 0.1291% |
+| Class imbalance | 773.70:1 |
+| Existing fraud rule recall | 0.1948% |
+| Full balance transfer rule recall | 97.63% |
+
+### Major Findings
+
+- Accuracy alone is misleading due to extreme class imbalance.
+- Fraudulent transactions are disproportionately represented among high-value outliers.
+- TRANSFER and CASH_OUT contain all observed fraudulent transactions.
+- Full balance transfer behaviour is a strong but potentially simulation-specific predictive signal.
+- Receiver-side historical features are more promising than sender-side velocity features.
+- Significant temporal distribution changes motivate drift monitoring.
+- Post-transaction features are excluded from the initial pre-approval prediction model.
+
+### EDA Resources
+
+- [Exploratory Analysis Notebook](notebooks/01_data_exploration.ipynb)
+- [Detailed EDA Findings](reports/eda/EDA_FINDINGS.md)
+- [Dataset Summary](reports/eda/dataset_summary.json)
+- [Analytical Reports](reports/eda/)
+- [Exploratory Visualisations](reports/eda/figures/)
+
+### Project Status
+
+- [x] Project environment and repository setup
+- [x] Dataset acquisition and memory optimisation
+- [x] Exploratory data analysis
+- [ ] Feature engineering and preprocessing
+- [ ] Baseline machine learning models
+- [ ] Cost-sensitive XGBoost
+- [ ] Model evaluation and threshold optimisation
+- [ ] Explainable AI
+- [ ] Drift detection and monitoring
+- [ ] Automated retraining
+- [ ] Experiment tracking
+- [ ] Real-time streaming pipeline
+- [ ] FastAPI inference service
+- [ ] Monitoring dashboard
+- [ ] Docker deployment and testing

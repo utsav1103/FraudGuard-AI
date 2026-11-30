@@ -1,0 +1,4 @@
+step,Fraud_Missed,Fraud_Detected,Recall
+Early,56,2725,97.98633585041352
+Middle,63,2665,97.69061583577712
+Late,76,2628,97.18934911242604
