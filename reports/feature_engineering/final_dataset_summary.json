@@ -1,0 +1,20 @@
+{
+    "total_transactions": 6362620,
+    "total_columns": 45,
+    "engineered_features": 40,
+    "legitimate_transactions": 6354407,
+    "fraudulent_transactions": 8213,
+    "fraud_percentage": 0.12908204481801522,
+    "memory_mib": 1074.0128707885742,
+    "baseline_predictors": 3,
+    "enhanced_predictors": 37,
+    "ablation_predictors": 30,
+    "validation_results": {
+        "Master schema": "PASSED",
+        "Transaction integrity": "PASSED",
+        "Numerical features": "PASSED",
+        "Feature ranges": "PASSED",
+        "Missingness semantics": "PASSED",
+        "Model feature sets": "PASSED"
+    }
+}

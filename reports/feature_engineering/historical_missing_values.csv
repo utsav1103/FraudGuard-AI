@@ -1,0 +1,17 @@
+,Missing_Count,Missing_Percentage
+receiver_previous_txn_count,0,0.0
+is_new_receiver,0,0.0
+receiver_previous_total_amount,0,0.0
+receiver_previous_avg_amount,2769903,43.53400014459452
+receiver_amount_to_history_ratio,2769905,43.534031578186344
+receiver_amount_deviation,2769903,43.53400014459452
+receiver_txn_count_1h,0,0.0
+receiver_total_amount_1h,0,0.0
+receiver_avg_amount_1h,5849491,91.93525623092373
+receiver_txn_count_24h,0,0.0
+receiver_total_amount_24h,0,0.0
+receiver_avg_amount_24h,4008404,62.999267597310535
+receiver_hours_since_last_txn,2769903,43.53400014459452
+receiver_observed_age_hours,0,0.0
+receiver_activity_concentration_1h,2769903,43.53400014459452
+receiver_activity_concentration_24h,2769903,43.53400014459452

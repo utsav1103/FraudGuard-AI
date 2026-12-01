@@ -127,3 +127,36 @@ EDA has been completed on approximately 6.36 million synthetic financial transac
 - [ ] FastAPI inference service
 - [ ] Monitoring dashboard
 - [ ] Docker deployment and testing
+
+## Phase 3 — Feature Engineering
+
+The feature engineering module generates 40 financial, account-based, temporal and historical behavioural features across 6.36 million simulated financial transactions.
+
+### Highlights
+
+- Strictly historical receiver transaction velocity features.
+- Lifetime, 1-hour and 24-hour transaction statistics.
+- Cyclical time encoding.
+- Leakage-aware feature selection.
+- Baseline, enhanced and sender-balance ablation configurations.
+- Model-specific Scikit-learn preprocessing pipelines.
+- Memory-efficient float32 model inputs.
+- Compressed Parquet dataset storage.
+- Automated data quality and preprocessing tests.
+
+### Documentation
+
+- [Feature Engineering Report](reports/feature_engineering/FEATURE_ENGINEERING.md)
+- [Dataset Manifest](reports/feature_engineering/dataset_manifest.json)
+- [Final Feature Quality Report](reports/feature_engineering/final_feature_quality.csv)
+- [Model Feature Sets](reports/feature_engineering/model_feature_sets.json)
+
+### Project Status
+
+Phase 1: Project setup — Completed
+
+Phase 2: Exploratory data analysis — Completed
+
+Phase 3: Feature engineering — Completed
+
+Phase 4: Chronological dataset preparation — Next
