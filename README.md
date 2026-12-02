@@ -160,3 +160,50 @@ Phase 2: Exploratory data analysis — Completed
 Phase 3: Feature engineering — Completed
 
 Phase 4: Chronological dataset preparation — Next
+
+## Phase 4 — Dataset Preparation
+
+**Status: Completed after final verification**
+
+Implemented a chronological, reproducible and leakage-aware dataset preparation pipeline for 6.36 million PaySim transactions.
+
+### Key achievements
+
+- Chronological 60/20/20 elapsed-time splitting.
+- Baseline, enhanced and sender-balance ablation feature configurations.
+- Training-only class weighting and preprocessing.
+- Algorithm-specific preprocessing for Logistic Regression, Random Forest and XGBoost.
+- Exact predictor and chronological integrity validation.
+- 27 validated preprocessing combinations.
+- Nine serialized preprocessing pipelines.
+- SHA-256 dataset and artifact verification.
+- Reproducible experiment and environment manifests.
+- 310 passing automated tests at the artifact preparation checkpoint.
+
+### Dataset partitions
+
+| Partition | Transactions | Fraud Cases |
+|---|---:|---:|
+| Training | 6,010,937 | 5,007 |
+| Validation | 228,103 | 1,552 |
+| Testing | 123,580 | 1,654 |
+
+### Documentation
+
+- [Dataset Preparation Report](reports/dataset_preparation/DATASET_PREPARATION.md)
+- [Experiment Manifest](reports/dataset_preparation/experiment_manifest.json)
+- [Leakage Audit](reports/dataset_preparation/leakage_audit_report.csv)
+- [Predictor Integrity Report](reports/dataset_preparation/predictor_integrity_report.csv)
+- [Preprocessing Artifact Report](reports/dataset_preparation/preprocessing_artifact_report.csv)
+- [Residual Risk Register](reports/dataset_preparation/residual_risk_register.csv)
+- [Dataset Preparation Notebook](notebooks/03_data_preparation.ipynb)
+
+### Reproducing the artifacts
+
+Create the project environment using the recorded dependencies, obtain the PaySim dataset, and execute the feature engineering and dataset preparation notebooks in order.
+
+Generated datasets and fitted binary artifacts are intentionally excluded from version control.
+
+### Next phase
+
+Baseline machine learning model training and chronological validation.

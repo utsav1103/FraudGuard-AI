@@ -1,5 +1,5 @@
 import pandas as pd
-
+from configs.settings import APPROVED_MODEL_FEATURES
 from configs.settings import (
     RAW_BASELINE_FEATURES,
     STRUCTURAL_EXCLUSIONS,
@@ -63,6 +63,8 @@ def get_model_feature_sets(
             raise ValueError(
                 f"Duplicate predictors in {name}."
             )
+    for columns in [baseline, enhanced, ablation]:
+        validate_predictor_columns(columns)
 
     return feature_sets
 
@@ -288,7 +290,9 @@ def create_preprocessor(
     preprocessing pipeline.
     """
 
-    feature_columns = list(feature_columns)
+    feature_columns = validate_predictor_columns(
+    feature_columns
+)
 
     if not feature_columns:
         raise ValueError("No predictors supplied.")
@@ -397,14 +401,21 @@ def create_preprocessor(
 
 def convert_to_float32(X):
     """
-    Convert transformed model input
-    to a dense float32 array.
+    Convert numerical features to float32 safely.
+
+    Preserve NaN values for models supporting
+    native missing-value handling.
     """
 
-    return np.asarray(
-        X,
-        dtype=np.float32
-    )
+    with np.errstate(over="ignore", invalid="ignore"):
+        result = np.asarray(X, dtype=np.float32)
+
+    if np.isinf(result).any():
+        raise ValueError(
+            "Infinite values or float32 overflow detected."
+        )
+
+    return result
 
 from sklearn import set_config
 
@@ -439,3 +450,41 @@ def create_preprocessing_pipeline(
             )
         )
     ])
+
+def validate_predictor_columns(feature_columns):
+    """
+    Reject empty, duplicate or unapproved predictors.
+    """
+
+    if isinstance(feature_columns, str):
+        raise ValueError(
+            "Predictors must be a collection of column names."
+        )
+
+    columns = list(feature_columns)
+
+    if not columns:
+        raise ValueError(
+            "Predictor list cannot be empty."
+        )
+
+    if not all(isinstance(col, str) for col in columns):
+        raise ValueError(
+            "Predictor names must be strings."
+        )
+
+    if len(columns) != len(set(columns)):
+        raise ValueError(
+            "Duplicate predictors detected."
+        )
+
+    unapproved = sorted(
+        set(columns) - set(APPROVED_MODEL_FEATURES)
+    )
+
+    if unapproved:
+        raise ValueError(
+            f"Unapproved predictors: {unapproved}"
+        )
+
+    return columns

@@ -1,0 +1,14 @@
+{
+    "total_samples": 6010937,
+    "negative_count": 6005930,
+    "positive_count": 5007,
+    "fraud_rate": 0.0008329816133491334,
+    "fraud_percentage": 0.08329816133491334,
+    "imbalance_ratio": 1199.5066906331137,
+    "dummy_accuracy": 0.9991670183866509,
+    "class_weights": {
+        "0": 0.5004168380250852,
+        "1": 600.2533453165569
+    },
+    "scale_pos_weight": 1199.5066906331137
+}

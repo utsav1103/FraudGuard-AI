@@ -1,0 +1,10 @@
+Check,Configuration,Status,Details
+Predictor leakage audit,baseline,PASSED,3 approved predictors
+Predictor leakage audit,enhanced,PASSED,37 approved predictors
+Predictor leakage audit,ablation,PASSED,30 approved predictors
+Exact feature configurations,all,PASSED,"Baseline, enhanced and ablation verified"
+Temporal integrity,all,PASSED,Complete chronological metadata preserved
+Exact predictor integrity,all,PASSED,All nine partitions match source values
+Training-only class weighting,all,PASSED,Weights reproduced from training labels
+Training-only preprocessing,all,PASSED,Report consistency and controlled training-only fitting verified
+Raw integer parsing safety,all,PASSED,Integer ranges validated before casting

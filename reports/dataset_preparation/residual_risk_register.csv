@@ -1,0 +1,7 @@
+Risk,Severity,Mitigation,Status
+Simulation-specific fraud patterns,High,Compare enhanced and sender-balance ablation models,OPEN
+Full dataset inspected during EDA,Medium,Freeze experimental configuration and disclose test-set inspection,ACKNOWLEDGED
+Changing fraud prevalence,High,Evaluate chronological performance and drift indicators,OPEN
+Missing real-world device and geography data,Medium,Document dataset limitations,ACKNOWLEDGED
+Concept drift not yet established,High,Conduct drift analysis and controlled drift simulation in later phases,OPEN
+Single-class monitoring windows,Medium,Handle undefined ROC-AUC and KS metrics in monitoring windows,OPEN

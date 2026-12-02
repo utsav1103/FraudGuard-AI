@@ -1,0 +1,20 @@
+{
+    "python_version": "3.12.16",
+    "operating_system": "Linux",
+    "os_release": "6.18.58.1-microsoft-standard-WSL2",
+    "architecture": "x86_64",
+    "packages": {
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "xgboost": "3.4.1",
+        "joblib": "1.6.0",
+        "pyarrow": "26.0.1",
+        "imbalanced-learn": "0.14.2",
+        "shap": "0.54.1",
+        "psutil": "7.2.2",
+        "pytest": "9.2.0"
+    },
+    "created_at_utc": "2026-12-02T07:06:36.938254+00:00"
+}

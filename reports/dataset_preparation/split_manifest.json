@@ -1,0 +1,60 @@
+{
+    "strategy": "Time_60_20_20",
+    "split_method": "chronological",
+    "boundary_unit": "simulation_hour",
+    "dataset_rows": 6362620,
+    "dataset_fraud_count": 8213,
+    "train_end_step": 445,
+    "validation_end_step": 594,
+    "splits": [
+        {
+            "Split": "Train",
+            "Start_Step": 1,
+            "End_Step": 445,
+            "Hours": 445,
+            "Transactions": 6010937,
+            "Transaction_Percentage": 94.47267006359016,
+            "Fraud": 5007,
+            "Legitimate": 6005930,
+            "Fraud_Percentage": 60.96432485084622,
+            "Fraud_Rate": 0.08329816133491334,
+            "Imbalance_Ratio": 1199.5066906331137
+        },
+        {
+            "Split": "Validation",
+            "Start_Step": 446,
+            "End_Step": 594,
+            "Hours": 149,
+            "Transactions": 228103,
+            "Transaction_Percentage": 3.5850482977138345,
+            "Fraud": 1552,
+            "Legitimate": 226551,
+            "Fraud_Percentage": 18.89687081456228,
+            "Fraud_Rate": 0.6803943832391507,
+            "Imbalance_Ratio": 145.97358247422682
+        },
+        {
+            "Split": "Test",
+            "Start_Step": 595,
+            "End_Step": 743,
+            "Hours": 149,
+            "Transactions": 123580,
+            "Transaction_Percentage": 1.942281638696009,
+            "Fraud": 1654,
+            "Legitimate": 121926,
+            "Fraud_Percentage": 20.1388043345915,
+            "Fraud_Rate": 1.338404272536009,
+            "Imbalance_Ratio": 73.71584038694076
+        }
+    ],
+    "preprocessing_policy": "Fit learned preprocessing only on training data.",
+    "threshold_selection_policy": "Select classification thresholds using validation data.",
+    "test_policy": "Do not use test performance for model or hyperparameter selection.",
+    "selection_reason": "Provides sufficient training fraud examples and substantial chronological validation and testing periods.",
+    "limitations": [
+        "PaySim is a simulated dataset.",
+        "Full dataset labels were inspected during EDA.",
+        "Split selection used aggregate class counts.",
+        "Changing fraud prevalence alone does not establish concept drift."
+    ]
+}

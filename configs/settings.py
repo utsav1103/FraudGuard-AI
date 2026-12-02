@@ -206,3 +206,112 @@ NON_PREDICTOR_COLUMNS = [
     "transaction_hour",
     "isFraud"
 ]
+
+# Chronological dataset splitting
+
+SPLIT_STRATEGY = "Time_60_20_20"
+
+TRAIN_END_STEP = 445
+
+VALIDATION_END_STEP = 594
+
+EXPECTED_MIN_STEP = 1
+
+EXPECTED_MAX_STEP = 743
+
+SPLIT_NAMES = [
+    "train",
+    "validation",
+    "test"
+]
+
+DATASET_PREPARATION_REPORT_DIR = (
+    REPORTS_DIR / "dataset_preparation"
+)
+
+SPLIT_MANIFEST_PATH = (
+    DATASET_PREPARATION_REPORT_DIR
+    / "split_manifest.json"
+)
+
+APPROVED_ENGINEERED_FEATURES = [
+
+    # Financial features
+    "log_amount",
+    "log_sender_balance",
+    "amount_balance_ratio",
+    "full_balance_transfer",
+    "amount_exceeds_balance",
+    "zero_sender_balance",
+    "zero_amount",
+    "is_outgoing",
+    "expected_sender_balance",
+
+    # Account features
+    "receiver_is_merchant",
+    "zero_receiver_balance",
+    "log_receiver_balance",
+
+    # Time features
+    "hour_sin",
+    "hour_cos",
+    "is_night",
+    "is_morning",
+    "is_afternoon",
+    "is_evening",
+
+    # Historical features
+    "receiver_previous_txn_count",
+    "is_new_receiver",
+    "receiver_previous_total_amount",
+    "receiver_previous_avg_amount",
+    "receiver_amount_to_history_ratio",
+    "receiver_amount_deviation",
+    "receiver_txn_count_1h",
+    "receiver_total_amount_1h",
+    "receiver_avg_amount_1h",
+    "receiver_txn_count_24h",
+    "receiver_total_amount_24h",
+    "receiver_avg_amount_24h",
+    "receiver_hours_since_last_txn",
+    "receiver_observed_age_hours",
+    "receiver_activity_concentration_1h",
+    "receiver_activity_concentration_24h"
+]
+
+APPROVED_MODEL_FEATURES = (
+    RAW_BASELINE_FEATURES
+    + APPROVED_ENGINEERED_FEATURES
+)
+
+PREPROCESSING_ARTIFACT_DIR = (
+    MODELS_DIR / "preprocessing"
+)
+
+EXPERIMENT_MANIFEST_PATH = (
+    DATASET_PREPARATION_REPORT_DIR
+    / "experiment_manifest.json"
+)
+
+ARTIFACT_CHECKSUMS_PATH = (
+    DATASET_PREPARATION_REPORT_DIR
+    / "artifact_checksums.json"
+)
+
+ENVIRONMENT_MANIFEST_PATH = (
+    DATASET_PREPARATION_REPORT_DIR
+    / "environment_manifest.json"
+)
+
+PREPROCESSING_CONFIG_PATH = (
+    DATASET_PREPARATION_REPORT_DIR
+    / "preprocessing_configurations.json"
+)
+
+EXPERIMENT_VERSION = "1.0.0"
+
+SUPPORTED_MODEL_TYPES = [
+    "logistic",
+    "random_forest",
+    "xgboost"
+]
