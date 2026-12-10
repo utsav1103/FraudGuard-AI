@@ -367,3 +367,65 @@ carry that cutoff forward.
 After promotion, the labeled evaluation period becomes the new model's drift
 reference. Monitoring starts after the promotion cutoff. PaySim ends at step 743,
 so a promotion near that boundary can leave few or no windows for another cycle.
+
+## Phase 9 — FastAPI inference and Kafka replay
+
+In the existing project environment, install the serving dependencies and point
+the API at a Phase 5 or 6 model run or a Phase 8 selection directory:
+
+```bash
+python -m pip install -r requirements-serving.txt
+export FRAUDGUARD_MODEL_RUN=models/retraining/YOUR_PHASE_8_RUN
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/docs` for the API. `GET /health` reports readiness
+after the verified model bundle is loaded. `GET /model` returns its name,
+fingerprint, threshold and ordered feature contract. `POST /predict` accepts a
+transaction ID, an optional PaySim step, and the engineered features listed
+by `GET /model`. The response includes a fraud score, the decision at the
+frozen threshold, and the model fingerprint. Kafka uses the same payload and
+scoring code. Provide engineered features using the training definitions,
+including the historical features. The service does not derive account history
+from a single request. Scores from weighted classifiers are decision scores and
+may require calibration before interpreting them as fraud probabilities.
+
+In another terminal with the project environment active, send one recorded event
+to the API. Set `model_run` to the same directory the API is serving:
+
+```bash
+model_run=models/retraining/YOUR_PHASE_8_RUN
+python -c 'import json, sys; from streaming.replay import replay_events; print(json.dumps(next(replay_events(sys.argv[1]))))' "$model_run" |
+  curl --fail-with-body -sS http://127.0.0.1:8000/predict \
+    -H 'Content-Type: application/json' --data-binary @-
+```
+
+To run the Kafka demo, start a broker on `localhost:9092`. If you have Docker,
+you can start a local Apache Kafka broker with:
+
+```bash
+docker run --rm --name fraudguard-kafka -p 127.0.0.1:9092:9092 apache/kafka:4.4.0
+```
+
+Once the broker is ready, start the worker in one project terminal and the
+replay in another. Set `model_run` in both terminals:
+
+```bash
+python -m streaming.score --model-run "$model_run"
+python -m streaming.replay --model-run "$model_run" --limit 20
+```
+
+Kafka sends PaySim transactions in chronological order on the replay partition.
+The replay leaves labels out of the input records. Valid results go to
+`fraudguard.predictions`. Invalid requests go to `fraudguard.invalid` with the
+source offset and reason. The worker commits the input offset after Kafka
+acknowledges the output. A restart between delivery and commit can repeat a
+prediction, so downstream consumers can deduplicate by transaction ID and
+model fingerprint. Use separate topics for replays with different feature
+contracts. On a broker with topic auto-creation disabled, create
+`fraudguard.transactions`, `fraudguard.predictions`, and `fraudguard.invalid`
+before starting the worker.
+
+A promoted Phase 8 model replays only steps after its promotion cutoff. If no
+test steps remain, use the Phase 5 run for the PaySim demo and set both the API
+and worker to that same run.
