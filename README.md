@@ -227,3 +227,40 @@ classifier, and threshold. Load joblib artifacts only from trusted runs.
 
 The full PaySim training results are generated locally. Use the resulting metrics
 and alert rate to establish the baseline for cost-sensitive XGBoost.
+
+## Phase 6 — Cost-sensitive XGBoost and explainability
+
+Use the completed Phase 5 run directory and the same Phase 4 dataset, manifest,
+and fitted preprocessors. Run from the repository root in the project environment:
+
+```bash
+python -m src.xgboost_training --baseline-run models/baseline/YOUR_PHASE_5_RUN
+```
+
+The command verifies the dataset and baseline model fingerprints. It trains
+four XGBoost models using the enhanced and sender-balance ablation feature sets,
+each with and without positive-class weighting. Weighting uses the training
+partition's negative-to-positive count ratio. The default uses CPU histogram
+training with 150 trees and two workers. Keep tree and worker settings fixed
+when reproducing a run.
+
+The job selects the XGBoost challenger by validation average precision and
+sets each candidate's alert threshold by validation F1. Only the selected
+challenger and the frozen Phase 5 baseline are scored on the test partition.
+The run saves the challenger without changing the Phase 5 model.
+
+Each completed run under `models/xgboost/` includes:
+
+| Output | Contents |
+| --- | --- |
+| `validation_comparison.csv` | Compare the frozen baseline and four XGBoost candidates, including alert counts, missed frauds, and false alerts. |
+| `test_comparison.json` | Baseline and selected challenger evaluated on the same held-out split at their validation-selected thresholds. |
+| `*_shap_importance.csv` | Mean absolute TreeSHAP values for each XGBoost candidate. |
+| `*_shap_predictions.csv` | Per-feature contributions for up to 512 sampled validation rows, alongside fraud scores, labels, and raw margins. Row positions refer to the validation partition. Contributions and the bias sum to the margin in log-odds. |
+| `challenger.joblib` and `run_manifest.json` | The selected XGBoost bundle and its training parameters, threshold, features, and artifact fingerprints. |
+
+Compare the weighted enhanced and ablation rows to measure how much validation
+performance depends on sender-balance inputs. Use the SHAP files to identify
+which inputs contributed to individual scores and verify feature availability
+before transaction approval. These scores measure performance on simulated
+PaySim data.
