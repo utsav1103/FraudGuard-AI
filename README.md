@@ -429,3 +429,59 @@ before starting the worker.
 A promoted Phase 8 model replays only steps after its promotion cutoff. If no
 test steps remain, use the Phase 5 run for the PaySim demo and set both the API
 and worker to that same run.
+
+## Phase 10 — Dashboard and local Docker deployment
+
+Start Docker Desktop with WSL integration enabled. From the repository root,
+use the Phase 5 baseline run for the first full PaySim demo. Stop any existing
+Uvicorn process using port 8000, or set `FRAUDGUARD_API_PORT=8001` before starting
+Compose.
+
+```bash
+export FRAUDGUARD_MODEL_RUN=models/baseline/20261210T092441Z-d52717b2
+docker compose up --build -d --wait
+docker compose run --rm smoke
+```
+
+Open [the dashboard](http://127.0.0.1:8501) and [the API docs](http://127.0.0.1:8000/docs).
+The dashboard shows recorded drift and labeled performance, recent Kafka
+predictions, and a form for scoring an engineered transaction through the API.
+The smoke command checks dashboard readiness, scores the same PaySim event via
+HTTP and Kafka, and confirms matching model fingerprints, scores, and decisions.
+
+To populate the dashboard with a short replay:
+
+```bash
+docker compose run --rm replay --limit 20
+```
+
+Select **Kafka predictions** and click **Refresh Kafka predictions**. The dashboard
+reads a bounded snapshot and does not advance the worker's offsets. To inspect
+the running stack or stop it:
+
+```bash
+docker compose ps
+docker compose logs --tail=60 api worker dashboard
+docker compose down
+```
+
+Compose mounts the existing prepared data, model artifacts, and reports
+read-only. Kafka retains messages and worker offsets in a named volume. Keep
+`FRAUDGUARD_MODEL_RUN` relative to the repository root and under `models/`.
+To serve your latest Phase 8 decision, point it at that run directory. Use a
+Phase 8 selection with a relative bundle path for the mounted workspace.
+If that decision leaves no remaining PaySim rows, use the Phase 5 baseline for
+the Kafka replay and smoke test.
+
+To run the dashboard alongside the standalone Phase 9 services without Docker:
+
+```bash
+python -m pip install -r requirements-serving.txt -r requirements-dashboard.txt
+python -m streamlit run dashboard/app.py --server.address=127.0.0.1
+```
+
+For automated verification with the project and dashboard dependencies
+installed, run `python -m pytest -q`. The dashboard tests cover the committed
+monitoring snapshot and exercise HTTP-to-Kafka scoring against a local mock
+broker. The Compose smoke command verifies the deployed services with local
+PaySim artifacts.

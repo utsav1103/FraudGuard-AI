@@ -1,0 +1,15 @@
+.git
+.vs
+.venv
+venv
+**/__pycache__
+**/.pytest_cache
+.env
+.env.*
+secrets
+kaggle.json
+data
+models
+reports
+notebooks
+tests

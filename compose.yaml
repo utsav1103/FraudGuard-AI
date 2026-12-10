@@ -1,0 +1,109 @@
+x-app: &app
+  build: .
+  image: fraudguard-local
+  environment:
+    FRAUDGUARD_MODEL_RUN: ${FRAUDGUARD_MODEL_RUN:-models/baseline/20261210T092441Z-d52717b2}
+    FRAUDGUARD_API_URL: http://api:8000
+    FRAUDGUARD_DASHBOARD_URL: http://dashboard:8501
+    FRAUDGUARD_KAFKA_SERVERS: kafka:9092
+    FRAUDGUARD_REPORTS_DIR: /app/reports/drift_monitoring
+  volumes:
+    - ./models:/app/models:ro
+    - ./data/processed:/app/data/processed:ro
+    - ./reports:/app/reports:ro
+
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "kafka:9092"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 15s
+
+  kafka-init:
+    image: apache/kafka:4.4.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for topic in fraudguard.transactions fraudguard.predictions fraudguard.invalid; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 1 --replication-factor 1
+        done
+
+  api:
+    <<: *app
+    command: ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:${FRAUDGUARD_API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  worker:
+    <<: *app
+    command: ["/bin/sh", "-ec", "exec python -m streaming.score --model-run \"$$FRAUDGUARD_MODEL_RUN\" --bootstrap-servers \"$$FRAUDGUARD_KAFKA_SERVERS\""]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    restart: on-failure
+
+  dashboard:
+    <<: *app
+    command: ["python", "-m", "streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+    ports:
+      - "127.0.0.1:${FRAUDGUARD_DASHBOARD_PORT:-8501}:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  replay:
+    <<: *app
+    profiles: ["tools"]
+    entrypoint: ["/bin/sh", "-ec", "exec python -m streaming.replay --model-run \"$$FRAUDGUARD_MODEL_RUN\" --bootstrap-servers \"$$FRAUDGUARD_KAFKA_SERVERS\" \"$$@\"", "replay"]
+    command: ["--limit", "20"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+
+  smoke:
+    <<: *app
+    profiles: ["tools"]
+    command: ["python", "-m", "dashboard.smoke"]
+    depends_on:
+      worker:
+        condition: service_started
+      dashboard:
+        condition: service_healthy
+
+volumes:
+  kafka-data:
