@@ -315,3 +315,54 @@ SUPPORTED_MODEL_TYPES = [
     "random_forest",
     "xgboost"
 ]
+
+# ==========================================
+# PHASE 5: MODEL TRAINING CONFIGURATION
+# ==========================================
+
+BASELINE_MODELS_DIR = MODELS_DIR / "baseline"
+
+MODEL_TRAINING_REPORT_DIR = (
+    REPORTS_DIR / "model_training"
+)
+
+MODEL_TRAINING_FIGURES_DIR = (
+    MODEL_TRAINING_REPORT_DIR / "figures"
+)
+
+MODEL_TRAINING_MANIFEST_PATH = (
+    MODEL_TRAINING_REPORT_DIR
+    / "model_training_manifest.json"
+)
+
+MODEL_COMPARISON_PATH = (
+    MODEL_TRAINING_REPORT_DIR
+    / "model_comparison.csv"
+)
+
+BASELINE_MODEL_TYPES = [
+    "dummy",
+    "logistic",
+    "random_forest"
+]
+
+SUPPORTED_WEIGHTING_STRATEGIES = [
+    "unweighted",
+    "balanced"
+]
+
+DEFAULT_CLASSIFICATION_THRESHOLD = 0.5
+
+MODEL_SELECTION_METRIC = "average_precision"
+
+LOGISTIC_MAX_ITER = 500
+
+LOGISTIC_SOLVER = "lbfgs"
+
+RF_N_ESTIMATORS = 50
+
+RF_MAX_DEPTH = 12
+
+RF_MIN_SAMPLES_LEAF = 20
+
+RF_N_JOBS = 2
