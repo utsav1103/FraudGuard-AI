@@ -159,7 +159,7 @@ Phase 2: Exploratory data analysis — Completed
 
 Phase 3: Feature engineering — Completed
 
-Phase 4: Chronological dataset preparation — Next
+Phase 4: Chronological dataset preparation — Completed
 
 ## Phase 4 — Dataset Preparation
 
@@ -204,6 +204,26 @@ Create the project environment using the recorded dependencies, obtain the PaySi
 
 Generated datasets and fitted binary artifacts are intentionally excluded from version control.
 
-### Next phase
+## Phase 5 — Baseline Model Training
 
-Baseline machine learning model training and chronological validation.
+Run Phase 3 and Phase 4 first to generate the engineered PaySim Parquet file and the
+fitted preprocessing artifacts listed in the experiment manifest. Then run from the
+repository root in the project environment:
+
+```bash
+python -m src.baseline_training
+```
+
+You can also run the [training notebook](notebooks/04_baseline_model_training.ipynb).
+The training job compares a dummy prior with weighted and unweighted Logistic
+Regression and Random Forest across the three prepared feature sets.
+
+The job ranks the trained classifiers by validation average precision and picks
+the alert threshold by validation F1. It evaluates only the chosen classifier on
+the chronological test partition. Each completed run writes a validation comparison
+CSV, test metrics, a run manifest, and a fitted champion bundle under
+`models/baseline/`. The bundle includes the preprocessor, ordered input features,
+classifier, and threshold. Load joblib artifacts only from trusted runs.
+
+The full PaySim training results are generated locally. Use the resulting metrics
+and alert rate to establish the baseline for cost-sensitive XGBoost.
