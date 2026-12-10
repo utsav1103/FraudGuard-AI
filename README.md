@@ -338,3 +338,32 @@ project environment and add `--mlflow-dir models/retraining/mlflow` to the
 command. Tracking records the decision, selected model metadata, and comparison
 metrics. Phase 8 is a retrospective PaySim replay, so its holdout results describe
 the replay period.
+
+### Continue a retraining cycle
+
+Use the newest Phase 8 run directory as `--model-run` for the next monitoring
+and retraining commands. Both commands read `selected_model.json` when you pass a
+Phase 8 run. The next retraining command uses that run's decision as its history.
+If you pass the original Phase 5 or Phase 6 directory instead, pass the latest
+Phase 8 decision directory explicitly with `--previous-run`.
+
+```bash
+cycle_run="models/retraining/YOUR_PHASE_8_RUN"
+python -m src.drift_monitoring --model-run "$cycle_run"
+
+# Substitute the path printed by the monitoring command.
+python -m src.retraining \
+  --monitor-run reports/drift_monitoring/YOUR_NEW_MONITORING_RUN \
+  --model-run "$cycle_run"
+```
+
+For a pending decision, rerun with its Phase 8 directory and advance
+`--as-of-step` to release the required labels. The original plan is carried
+forward. When a challenger was already fitted, its exact saved bundle is verified
+and reused. Once a decision finishes, the next cycle considers alerts from windows
+that start after that decision's cutoff. Retain the latest decision directory to
+carry that cutoff forward.
+
+After promotion, the labeled evaluation period becomes the new model's drift
+reference. Monitoring starts after the promotion cutoff. PaySim ends at step 743,
+so a promotion near that boundary can leave few or no windows for another cycle.

@@ -16,6 +16,7 @@ from src.artifact_manager import (
 )
 from src.data_loader import load_feature_dataset
 from src.model_evaluation import evaluate_classifier, probabilities_to_predictions
+from src.model_selection import resolve_model
 from src.training_preprocessing import transform_model_partition
 
 SCORE_COLUMN = "fraud_score"
@@ -97,43 +98,42 @@ def monitor(
     model_run, manifest_path=EXPERIMENT_MANIFEST_PATH, output_dir=REPORTS_DIR / "drift_monitoring",
     *, window_steps=24, label_delay_steps=24, as_of_step=None,
 ):
-    """Monitor complete or provisional test windows using a saved Phase 5 or 6 model."""
+    """Monitor complete or provisional test windows using a saved model or a Phase 8 selection."""
     if window_steps < 1 or label_delay_steps < 0:
         raise ValueError("Window size must be positive and label delay must be nonnegative.")
 
-    model_run = Path(model_run)
-    model_manifest = load_json_artifact(model_run / "run_manifest.json")
+    selected = resolve_model(model_run)
     experiment = load_json_artifact(manifest_path)
     dataset = experiment["dataset"]["processed_dataset"]
     manifest_hash = calculate_file_checksum(manifest_path)
-    if (model_manifest["dataset_sha256"] != dataset["sha256"]
-            or model_manifest["phase4_manifest_sha256"] != manifest_hash):
+    if (selected.dataset_sha256 != dataset["sha256"]
+            or selected.phase4_manifest_sha256 != manifest_hash):
         raise ValueError("Monitoring must use the model's original Phase 4 dataset and manifest.")
-    model_role = "challenger" if "challenger" in model_manifest else "champion"
-    model_hash = model_manifest[f"{model_role}_sha256"]
-    bundle_path = model_run / f"{model_role}.joblib"
-    verify_file_checksum(bundle_path, model_hash)
-    bundle = joblib.load(bundle_path)
-    model_type = model_manifest["preprocessing"]["model_type"]
+    verify_file_checksum(selected.path, selected.sha256)
+    bundle = joblib.load(selected.path)
+    model_type = selected.model_type
     features = bundle["features"]
 
     dataset_path = PROJECT_ROOT / dataset["path"]
     verify_file_checksum(dataset_path, dataset["sha256"])
-    reference_split = experiment["splits"]["validation"]
+    reference_split = selected.reference_split or experiment["splits"]["validation"]
     test_split = experiment["splits"]["test"]
-    if reference_split["end_step"] >= test_split["start_step"]:
+    first_step = test_split["start_step"]
+    if selected.effective_after_step is not None:
+        first_step = max(first_step, selected.effective_after_step + 1)
+    if reference_split["end_step"] >= first_step:
         raise ValueError("Monitoring windows must start after the reference period.")
     if as_of_step is None:
-        as_of_step = test_split["end_step"]
-    if as_of_step < test_split["start_step"]:
-        raise ValueError("The as-of step precedes the first monitoring window.")
+        as_of_step = max(test_split["end_step"], first_step - 1)
+    if as_of_step < first_step - int(selected.effective_after_step is not None):
+        raise ValueError("The as-of step precedes the model's monitoring period.")
 
     reference_frame = load_window(
         dataset_path, features, reference_split["start_step"], reference_split["end_step"],
     )
     if (len(reference_frame) != reference_split["rows"]
             or int(reference_frame[TARGET_COLUMN].sum()) != reference_split["fraud_count"]):
-        raise ValueError("Reference rows or fraud count do not match the Phase 4 manifest.")
+        raise ValueError("Reference rows or fraud count do not match the reference metadata.")
     reference, _ = score_window(reference_frame, bundle, model_type)
     profiles = build_profiles(reference)
     threshold = float(bundle["threshold"])
@@ -143,7 +143,7 @@ def monitor(
     summaries = []
     distributions = []
     alerts = []
-    for start in range(test_split["start_step"], min(as_of_step, test_split["end_step"]) + 1, window_steps):
+    for start in range(first_step, min(as_of_step, test_split["end_step"]) + 1, window_steps):
         scheduled_end = min(start + window_steps - 1, test_split["end_step"])
         end = min(scheduled_end, as_of_step)
         frame = load_window(dataset_path, features, start, end)
@@ -198,7 +198,8 @@ def monitor(
                         "value": recall_drop, "threshold": RECALL_DROP,
                     })
 
-    if as_of_step >= test_split["end_step"] and sum(row["rows"] for row in summaries) != test_split["rows"]:
+    if (first_step == test_split["start_step"] and as_of_step >= test_split["end_step"]
+            and sum(row["rows"] for row in summaries) != test_split["rows"]):
         raise ValueError("Monitoring rows do not match the Phase 4 test split.")
 
     output_dir = Path(output_dir)
@@ -207,7 +208,12 @@ def monitor(
     run_dir = output_dir / run_id
     with TemporaryDirectory(prefix=".monitor-", dir=output_dir) as staging:
         workspace = Path(staging)
-        pd.DataFrame(summaries).to_csv(workspace / "windows.csv", index=False)
+        window_columns = [
+            "start_step", "end_step", "scheduled_end_step", "rows", "complete",
+            "labels_available_step", "label_status", "alert_count", "alert_rate", "score_psi",
+            "fraud_count", *reference_metrics,
+        ]
+        pd.DataFrame(summaries, columns=window_columns).to_csv(workspace / "windows.csv", index=False)
         pd.DataFrame(distributions, columns=[
             "start_step", "end_step", "feature", "rows", "psi", "status", "complete",
         ]).to_csv(workspace / "feature_drift.csv", index=False)
@@ -219,8 +225,9 @@ def monitor(
             workspace / "reference.json",
         )
         save_json_artifact({
-            "model": model_manifest[model_role],
-            "model_sha256": model_hash,
+            "model": selected.name,
+            "model_sha256": selected.sha256,
+            "first_monitoring_step": first_step,
             "dataset_sha256": dataset["sha256"],
             "phase4_manifest_sha256": manifest_hash,
             "threshold": threshold,
