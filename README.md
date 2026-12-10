@@ -300,3 +300,41 @@ PSI requires at least 100 rows in both the reference and the current window.
 Recall alerts require at least 10 fraud labels in a window. These thresholds
 are monitoring defaults for the PaySim replay. A drift alert identifies a
 distribution change to investigate.
+
+## Phase 8 — Drift-triggered retraining and champion–challenger evaluation
+
+Use a Phase 7 monitoring report and the same model run it monitored:
+
+```bash
+python -m src.retraining \
+  --monitor-run reports/drift_monitoring/YOUR_PHASE_7_RUN \
+  --model-run models/baseline/YOUR_PHASE_5_RUN
+```
+
+The replay uses the first severe alert from a completed window. It trains a fresh
+cost-weighted XGBoost model on up to 168 recent steps ending at the trigger,
+starting no earlier than the original validation period. Its preprocessor is fitted
+on that training period. The next 24 steps calibrate the alert threshold by F1.
+The challenger is available once those calibration labels mature. The following
+48 steps after that point form the holdout. Promotion waits until the entire
+holdout's labels are available and it contains at least 20 examples of each class.
+
+The gate compares the champion and challenger on identical holdout rows at their
+own frozen thresholds. A challenger must have no additional missed frauds or false
+alerts, keep average precision within 0.0001 of the champion or better, and either
+reduce an error count or improve average precision by at least 0.0001.
+
+Each run writes `decision.json` and `selected_model.json` under
+`models/retraining/`. When training runs, it also saves `challenger.joblib`.
+The selection file identifies the model for this replay decision. The existing
+champion artifact is kept so it remains available. The command records why it
+retained the champion if no alert qualifies, the holdout is unavailable, or the
+candidate fails the gate. Use `--as-of-step` to advance beyond a monitoring snapshot
+and allow more labels to mature. Use `--calibration-steps`, `--evaluation-steps`,
+or `--train-steps` to set replay lengths before evaluating outcomes.
+
+To record runs and metrics in a local MLflow database, install `mlflow` in the
+project environment and add `--mlflow-dir models/retraining/mlflow` to the
+command. Tracking records the decision, selected model metadata, and comparison
+metrics. Phase 8 is a retrospective PaySim replay, so its holdout results describe
+the replay period.
