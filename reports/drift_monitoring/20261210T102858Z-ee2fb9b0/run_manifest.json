@@ -1,0 +1,17 @@
+{
+    "model": "enhanced_random_forest_balanced",
+    "model_sha256": "1c8b38f98cd0c26bacdc5fd65f702ad616a22874e2eaf01996e6e0247c0a5161",
+    "dataset_sha256": "1650522a4cbb9c4d8ddc91a5305e07f3e7ba2cfb9b8f1857f606fb1fd9a8b42b",
+    "phase4_manifest_sha256": "38297c9382ccf0d0ebe3abab00863a6b0638d0b7b437b23d1d7212620f1f8769",
+    "threshold": 0.9079753684487808,
+    "as_of_step": 743,
+    "window_steps": 24,
+    "label_delay_steps": 24,
+    "min_psi_rows": 100,
+    "psi_warning": 0.1,
+    "psi_alert": 0.25,
+    "min_fraud_for_recall_alert": 10,
+    "recall_drop_alert": 0.1,
+    "windows": 7,
+    "alerts": 41
+}

@@ -264,3 +264,39 @@ performance depends on sender-balance inputs. Use the SHAP files to identify
 which inputs contributed to individual scores and verify feature availability
 before transaction approval. These scores measure performance on simulated
 PaySim data.
+
+## Phase 7 — Drift and model performance monitoring
+
+Replay the Phase 4 test period with your frozen Phase 5 champion or Phase 6
+challenger. Pass the directory containing its run manifest and fitted model:
+
+```bash
+python -m src.drift_monitoring --model-run models/baseline/YOUR_PHASE_5_RUN
+# To monitor XGBoost, pass models/xgboost/YOUR_PHASE_6_RUN instead.
+```
+
+The monitor verifies the model and dataset fingerprints. It uses validation as a
+fixed reference and measures population stability index (PSI) on raw model inputs
+and fraud scores. Numeric bins use reference quantiles with explicit missing and
+tail buckets. Categorical profiles track categories seen during validation,
+unknown values, and missing values.
+
+The defaults replay 24 PaySim steps per window and release labels 24 steps after
+the window closes. Every observed window reports score drift and alert volume
+immediately. Label-dependent metrics appear only once the simulated labels are
+available. Use `--as-of-step` to reproduce an earlier view or advance beyond the test
+period to release the final labels. For the published PaySim split, use
+`--as-of-step 767` to release all labels with the default delay. Use
+`--window-steps` and `--label-delay-steps` to change the replay settings.
+
+| Output under `reports/drift_monitoring/` | Contents |
+| --- | --- |
+| `windows.csv` | Chronological windows, label availability, fraud alert rates, score PSI, and labeled performance. |
+| `feature_drift.csv` | Feature and score PSI per window. |
+| `alerts.csv` | Completed-window drift warnings at PSI ≥ 0.10, alerts at PSI ≥ 0.25, and recall drops of at least 10 percentage points from validation. |
+| `reference.json` and `run_manifest.json` | Reference bins, metrics, fingerprints, thresholds, and replay settings. |
+
+PSI requires at least 100 rows in both the reference and the current window.
+Recall alerts require at least 10 fraud labels in a window. These thresholds
+are monitoring defaults for the PaySim replay. A drift alert identifies a
+distribution change to investigate.
