@@ -1,5 +1,7 @@
 # FraudGuard AI — Exploratory Data Analysis Report
 
+This report records the Phase 2 checkpoint. See the [current project workflow](../../README.md#project-workflow) for later phases.
+
 ## 1. Project Objective
 
 Develop a production-oriented financial fraud detection system that supports pre-transaction risk prediction, drift monitoring, automated retraining and model performance evaluation.

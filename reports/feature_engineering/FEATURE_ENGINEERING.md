@@ -1,5 +1,7 @@
 # FraudGuard AI — Feature Engineering Report
 
+This report records the Phase 3 checkpoint. See the [current project workflow](../../README.md#project-workflow) for later phases.
+
 ## Overview
 
 Phase 3 focuses on generating reusable, memory-efficient and temporally consistent features for financial fraud detection using the PaySim dataset.

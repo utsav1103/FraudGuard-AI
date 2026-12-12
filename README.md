@@ -1,83 +1,84 @@
 # FraudGuard AI
 
-### Adaptive Financial Fraud Detection System with Drift Monitoring
+FraudGuard AI detects suspicious transactions in synthetic PaySim data and tracks
+how feature distributions, alerts, and model performance change over time. It
+uses chronological splits, a frozen decision threshold for evaluation, and
+delayed labels to simulate a monitoring and retraining workflow.
 
-## Project Overview
+**Status:** All 10 project phases are implemented. A live PaySim event passed the
+HTTP-to-Kafka smoke test on rootless Podman in WSL. The dataset is synthetic, so
+metrics describe the recorded PaySim run.
 
-FraudGuard AI is an end-to-end machine learning project designed to detect fraudulent financial transactions and monitor changes in transaction patterns over time.
+## Start from a fresh clone
 
-The system aims to identify model degradation, detect data drift, and support automated model retraining.
-
-## Planned Features
-
-- Financial transaction preprocessing and feature engineering
-- Imbalanced classification
-- Logistic Regression and Random Forest baseline models
-- Cost-sensitive XGBoost fraud detection
-- SHAP-based model explainability
-- Population Stability Index (PSI) for data drift detection
-- Model performance monitoring
-- Automated retraining
-- Champion-challenger model evaluation
-- Real-time transaction streaming
-- REST API for fraud predictions
-- Interactive monitoring dashboard
-
-## Planned Technology Stack
-
-| Component | Technology |
-|---|---|
-| Programming Language | Python 3.12 |
-| Data Processing | NumPy, Pandas, PyArrow |
-| Machine Learning | Scikit-learn, XGBoost |
-| Explainability | SHAP |
-| Experiment Tracking | MLflow |
-| Streaming | Apache Kafka |
-| Backend | FastAPI |
-| Dashboard | Streamlit |
-| Database | PostgreSQL |
-| Deployment | Docker |
-| Testing | Pytest |
-| Version Control | Git and GitHub |
-
-## Dataset
-
-The project plans to use the PaySim synthetic financial transaction dataset.
-
-Dataset: https://www.kaggle.com/datasets/ealaxi/paysim1
-
-## Installation
-
-Create and activate a Python 3.12 virtual environment:
+Use Python 3.12 and run commands from the repository root.
 
 ```bash
+git clone https://github.com/utsav1103/FraudGuard-AI.git
+cd FraudGuard-AI
 python3.12 -m venv .venv
 source .venv/bin/activate
-```
-
-Install dependencies:
-
-```bash
 python -m pip install -r requirements-lock.txt
 ```
 
-## Project Status
+1. Download and extract the [PaySim dataset](https://www.kaggle.com/datasets/ealaxi/paysim1). Save the extracted CSV as `data/raw/paysim.csv`.
+2. Open JupyterLab with `python -m jupyterlab` and select the project virtual environment. Run the [feature engineering notebook](notebooks/02_feature_engineering.ipynb), then the [dataset preparation notebook](notebooks/03_data_preparation.ipynb). The [EDA notebook](notebooks/01_data_exploration.ipynb) explains the data and feature choices.
+3. Train the baseline and copy the run directory printed on the last line. It contains `champion.joblib`, `run_manifest.json`, and evaluation results.
 
-Under active development.
+```bash
+python -m src.baseline_training
+```
 
-- [x] Development environment setup
-- [x] Dependency installation
-- [x] Project directory structure
-- [ ] Data exploration
-- [ ] Feature engineering
-- [ ] Baseline model development
-- [ ] Advanced fraud detection model
-- [ ] Drift detection
-- [ ] Automated retraining
-- [ ] API development
-- [ ] Monitoring dashboard
-- [ ] Deployment and testing
+4. Replace the example with your printed directory, then generate a monitoring report from the same model bundle.
 
+```bash
+export FRAUDGUARD_MODEL_RUN=models/baseline/YOUR_RUN_ID
+python -m src.drift_monitoring --model-run "$FRAUDGUARD_MODEL_RUN"
+```
+
+5. Follow the [Podman quickstart](docs/PODMAN.md) or the [Docker Compose instructions](#phase-10--dashboard-and-local-docker-deployment) to run the dashboard and the live smoke test.
+
+A fresh clone includes code, notebooks, and reports. The raw CSV, processed
+Parquet, and fitted model bundles are generated locally. Set
+`FRAUDGUARD_MODEL_RUN` explicitly to override the original run path in Compose.
+
+## Project workflow
+
+| Phase | Output |
+|---|---|
+| 1. Setup | Python 3.12 environment and pinned dependencies |
+| 2. EDA | Transaction quality, fraud imbalance, and temporal patterns |
+| 3. Feature engineering | Prediction-time features and sender-balance ablation |
+| 4. Dataset preparation | Chronological splits, fitted preprocessors, and checksum manifests |
+| 5. Baseline training | Logistic Regression and Random Forest comparison and frozen champion |
+| 6. XGBoost and explainability | Cost-weighted challengers and TreeSHAP summaries |
+| 7. Drift monitoring | PSI, alert volume, and performance after simulated label delays |
+| 8. Retraining | Drift-triggered challenger training and promotion decision |
+| 9. Serving and streaming | FastAPI scoring, Kafka replay, and invalid-event routing |
+| 10. Dashboard and deployment | Streamlit monitoring, Compose services, and live smoke test |
+
+The project uses pandas, NumPy, and PyArrow for data preparation, scikit-learn and
+XGBoost for modeling, and optional MLflow tracking for retraining decisions.
+
+## Recorded results
+
+The original baseline benchmark selected `enhanced_random_forest_balanced`.
+At its validation-selected threshold of **0.90798**, it detected **1,648 of
+1,654** fraud cases in **123,580** held-out transactions, with **0 false
+alerts** and **99.64% recall**. Near-perfect scores warrant caution because
+PaySim's simulated fraud patterns can make sender-balance features especially
+predictive. Phase 6 compares results with those features removed.
+
+The [committed Phase 7 replay](reports/drift_monitoring/20261210T102858Z-ee2fb9b0/)
+contains seven windows. Five had labels at the replay cutoff, and the feature
+distributions produced 36 PSI alerts and five warnings. The files in
+[`reports/model_training/`](reports/model_training/) illustrate evaluation
+metrics on demonstration predictions. Your generated benchmark results are
+written under `models/baseline/` and `models/xgboost/`.
+
+The live Podman smoke test returned `"status": "passed"` for a PaySim event at
+step 595, verifying that FastAPI and the Kafka worker agreed on the model
+fingerprint, score, threshold, and decision.
 
 ## Exploratory Data Analysis
 
@@ -110,24 +111,6 @@ EDA has been completed on approximately 6.36 million synthetic financial transac
 - [Analytical Reports](reports/eda/)
 - [Exploratory Visualisations](reports/eda/figures/)
 
-### Project Status
-
-- [x] Project environment and repository setup
-- [x] Dataset acquisition and memory optimisation
-- [x] Exploratory data analysis
-- [ ] Feature engineering and preprocessing
-- [ ] Baseline machine learning models
-- [ ] Cost-sensitive XGBoost
-- [ ] Model evaluation and threshold optimisation
-- [ ] Explainable AI
-- [ ] Drift detection and monitoring
-- [ ] Automated retraining
-- [ ] Experiment tracking
-- [ ] Real-time streaming pipeline
-- [ ] FastAPI inference service
-- [ ] Monitoring dashboard
-- [ ] Docker deployment and testing
-
 ## Phase 3 — Feature Engineering
 
 The feature engineering module generates 40 financial, account-based, temporal and historical behavioural features across 6.36 million simulated financial transactions.
@@ -150,16 +133,6 @@ The feature engineering module generates 40 financial, account-based, temporal a
 - [Dataset Manifest](reports/feature_engineering/dataset_manifest.json)
 - [Final Feature Quality Report](reports/feature_engineering/final_feature_quality.csv)
 - [Model Feature Sets](reports/feature_engineering/model_feature_sets.json)
-
-### Project Status
-
-Phase 1: Project setup — Completed
-
-Phase 2: Exploratory data analysis — Completed
-
-Phase 3: Feature engineering — Completed
-
-Phase 4: Chronological dataset preparation — Completed
 
 ## Phase 4 — Dataset Preparation
 
@@ -303,7 +276,10 @@ distribution change to investigate.
 
 ## Phase 8 — Drift-triggered retraining and champion–challenger evaluation
 
-Use a Phase 7 monitoring report and the same model run it monitored:
+Generate a Phase 7 report from the model you intend to evaluate, and pass both
+directories below. The retraining command checks the dataset, Phase 4 manifest,
+and model fingerprints. Use the committed monitoring snapshot to inspect the
+original replay, and generate a fresh snapshot for a newly trained bundle.
 
 ```bash
 python -m src.retraining \
@@ -432,18 +408,20 @@ and worker to that same run.
 
 ## Phase 10 — Dashboard and local Docker deployment
 
-Start Docker Desktop with WSL integration enabled. From the repository root,
-use the Phase 5 baseline run for the first full PaySim demo. Stop any existing
+Use the [Podman instructions](docs/PODMAN.md) on WSL without Docker Desktop.
+For Docker, start your Docker engine. From the repository root, set the Phase 5
+model run path printed by your training command. Stop any existing
 Uvicorn process using port 8000, or set `FRAUDGUARD_API_PORT=8001` before starting
 Compose.
 
 ```bash
-export FRAUDGUARD_MODEL_RUN=models/baseline/20261210T092441Z-d52717b2
+export FRAUDGUARD_MODEL_RUN=models/baseline/YOUR_RUN_ID
 docker compose up --build -d --wait
 docker compose run --rm smoke
 ```
 
-Open [the dashboard](http://127.0.0.1:8501) and [the API docs](http://127.0.0.1:8000/docs).
+Open [the dashboard](http://127.0.0.1:8501) and the API docs at
+`http://127.0.0.1:${FRAUDGUARD_API_PORT:-8000}/docs` using your configured port.
 The dashboard shows recorded drift and labeled performance, recent Kafka
 predictions, and a form for scoring an engineered transaction through the API.
 The smoke command checks dashboard readiness, scores the same PaySim event via
@@ -484,4 +462,5 @@ For automated verification with the project and dashboard dependencies
 installed, run `python -m pytest -q`. The dashboard tests cover the committed
 monitoring snapshot and exercise HTTP-to-Kafka scoring against a local mock
 broker. The Compose smoke command verifies the deployed services with local
-PaySim artifacts.
+PaySim artifacts. Without the raw CSV, exclude the test that reads it with
+`python -m pytest -q -k 'not test_load_sample_dataset'`.

@@ -1,5 +1,7 @@
 # FraudGuard AI — Dataset Preparation
 
+This report records the Phase 4 checkpoint. See the [current project workflow](../../README.md#project-workflow) for later phases.
+
 ## 1. Objective
 
 Prepare a reproducible, chronological and leakage-aware machine learning dataset for financial fraud detection using PaySim.
