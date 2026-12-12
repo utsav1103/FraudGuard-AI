@@ -11,7 +11,7 @@ COPY requirements-lock.txt requirements-serving.txt requirements-dashboard.txt .
 # Keep persisted model dependencies aligned with the training environment.
 RUN grep -E '^(joblib|numpy|pandas|pyarrow|scikit-learn|scipy|threadpoolctl|xgboost)==' \
         requirements-lock.txt | sed 's/^xgboost==/xgboost-cpu==/' > /tmp/model-requirements.txt \
-    && pip install --no-cache-dir -r /tmp/model-requirements.txt \
+    && pip install --no-cache-dir --timeout 120 --retries 10 -r /tmp/model-requirements.txt \
         -r requirements-serving.txt -r requirements-dashboard.txt
 
 COPY api api
